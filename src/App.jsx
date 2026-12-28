@@ -126,8 +126,9 @@ export default function App() {
         method: "POST",
        headers: { "Content-Type": "application/json", "x-api-key": import.meta.env.VITE_ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
         body: JSON.stringify({
-          model: "claude-sonnet-4-5",
-          max_tokens: 1000,
+          model: "claude-opus-5-6",
+          max_tokens: 4000,
+          output_config: { effort: "low" },
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: input.trim() }],
         }),
