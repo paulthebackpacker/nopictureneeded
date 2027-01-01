@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-console.log("API KEY:", import.meta.env.VITE_ANTHROPIC_API_KEY);
+
 const SYSTEM_PROMPT = `You convert teacher questions into versions that work for students with aphantasia and SDAM. You preserve the exact academic task. You only change how the question asks for the thinking.
 You are translating the question, not answering it, not guiding solutions, and not modeling an answer.
 Your tone is calm, direct, and kind. You are on the student's side.
@@ -122,20 +122,16 @@ export default function App() {
     setError(null);
     setOutput(null);
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-       headers: { "Content-Type": "application/json", "x-api-key": import.meta.env.VITE_ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({
-          model: "claude-opus-5-6",
-          max_tokens: 4000,
-          output_config: { effort: "low" },
-          system: SYSTEM_PROMPT,
-          messages: [{ role: "user", content: input.trim() }],
-        }),
-      });
-      if (!res.ok) throw new Error("API error");
-      const data = await res.json();
-      const text = data.content?.find((b) => b.type === "text")?.text || "";
+    const res = await fetch("/api/translate", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ question: input.trim() }),
+});
+const data = await res.json();
+if (!res.ok || data.error) {
+  throw new Error(data.error || "Error " + res.status);
+}
+const text = data.text || "";
       const rewrittenMatch = text.match(/REWRITTEN QUESTION:\n([\s\S]*?)(?=\n\nWHAT THIS IS ACTUALLY ASKING FOR:|$)/);
       const askingMatch = text.match(/WHAT THIS IS ACTUALLY ASKING FOR:\n([\s\S]*?)(?=\n\nHOW TO APPROACH IT:|$)/);
       const approachMatch = text.match(/HOW TO APPROACH IT:\n([\s\S]*?)(?=\n\nIF VISUALIZATION OR MEMORY WAS INVOLVED:|$)/);
@@ -147,7 +143,7 @@ export default function App() {
         visual: visualMatch ? visualMatch[1].trim() : null,
       });
     } catch (e) {
-      setError("Something went wrong. Please try again.");
+      setError("Something went wrong: " + e.message);
     } finally {
       setLoading(false);
     }
